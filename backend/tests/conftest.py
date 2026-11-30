@@ -30,5 +30,5 @@ class ConexionFalsa:
 @pytest.fixture()
 def cliente(monkeypatch) -> TestClient:
     """Cliente de prueba con la conexión a la base de datos sustituida."""
-    monkeypatch.setattr("app.core.database.obtener_conexion", lambda: ConexionFalsa())
+    monkeypatch.setattr("app.config.database.obtener_conexion", lambda: ConexionFalsa())
     return TestClient(app)

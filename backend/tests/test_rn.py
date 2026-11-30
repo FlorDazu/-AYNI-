@@ -11,8 +11,8 @@ durante la auditoría; aquí queda la cobertura automatizable sin SQL Server.
 
 import pyodbc
 
-from app.core.database import traducir_error_sql
-from app.core.security import crear_token, hash_password
+from app.config.database import traducir_error_sql
+from app.shared.security import crear_token, hash_password
 
 USUARIO_DIRIGENTA = {
     "id_usuario": 1,
@@ -103,7 +103,7 @@ def test_rn06_cuenta_bloqueada_responde_423(cliente, monkeypatch):
         "bloqueado_hasta": "2026-11-29T12:00:00",
         "segundos_bloqueo": 900,
     }
-    monkeypatch.setattr("app.apis.auth.consultar_uno", lambda *args, **kwargs: credencial)
+    monkeypatch.setattr("app.modules.auth.repository.consultar_uno", lambda *args, **kwargs: credencial)
 
     respuesta = cliente.post("/api/auth/login", json={"username": "maria.condori@ayni.org", "password": "Cualquiera1"})
     assert respuesta.status_code == 423
@@ -121,8 +121,8 @@ def test_rn06_quinto_intento_fallido_bloquea_la_cuenta(cliente, monkeypatch):
         "bloqueado_hasta": None,
         "segundos_bloqueo": 0,
     }
-    monkeypatch.setattr("app.apis.auth.consultar_uno", lambda *args, **kwargs: credencial)
-    monkeypatch.setattr("app.apis.auth.ejecutar_sp", lambda *args, **kwargs: {"intentos_fallidos": 5})
+    monkeypatch.setattr("app.modules.auth.repository.consultar_uno", lambda *args, **kwargs: credencial)
+    monkeypatch.setattr("app.modules.auth.repository.ejecutar_sp", lambda *args, **kwargs: {"intentos_fallidos": 5})
 
     respuesta = cliente.post("/api/auth/login", json={"username": "maria.condori@ayni.org", "password": "ClaveMala5"})
     assert respuesta.status_code == 423
@@ -140,8 +140,8 @@ def test_rn06_intentos_previos_advertencia_en_espanol(cliente, monkeypatch):
         "bloqueado_hasta": None,
         "segundos_bloqueo": 0,
     }
-    monkeypatch.setattr("app.apis.auth.consultar_uno", lambda *args, **kwargs: credencial)
-    monkeypatch.setattr("app.apis.auth.ejecutar_sp", lambda *args, **kwargs: {"intentos_fallidos": 4})
+    monkeypatch.setattr("app.modules.auth.repository.consultar_uno", lambda *args, **kwargs: credencial)
+    monkeypatch.setattr("app.modules.auth.repository.ejecutar_sp", lambda *args, **kwargs: {"intentos_fallidos": 4})
 
     respuesta = cliente.post("/api/auth/login", json={"username": "maria.condori@ayni.org", "password": "ClaveMala4"})
     assert respuesta.status_code == 401
@@ -154,9 +154,9 @@ def test_rn06_intentos_previos_advertencia_en_espanol(cliente, monkeypatch):
 
 def _preparar_inventario_perecedero(monkeypatch):
     """Sesión de dirigenta válida + catálogo con Azúcar Rubia (perecedero)."""
-    monkeypatch.setattr("app.core.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
+    monkeypatch.setattr("app.shared.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
     monkeypatch.setattr(
-        "app.apis.inventario.consultar_uno",
+        "app.modules.inventario.repository.consultar_uno",
         lambda *args, **kwargs: {"nombre": "Azúcar Rubia", "unidad_base": "kg", "requiere_vencimiento": True},
     )
 
@@ -189,7 +189,7 @@ def test_rn09_entrada_con_fecha_vencida_es_rechazada(cliente, monkeypatch):
 
 def test_rn12_descarte_sin_motivo_es_rechazado(cliente, monkeypatch):
     """RN-12: el descarte exige motivo; sin él la API responde con error en español."""
-    monkeypatch.setattr("app.core.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
+    monkeypatch.setattr("app.shared.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
 
     respuesta = cliente.post("/api/inventario/descartar", json={"id_lote": 7, "motivo": ""}, headers=TOKEN_DIRIGENTA)
     assert respuesta.status_code == 422

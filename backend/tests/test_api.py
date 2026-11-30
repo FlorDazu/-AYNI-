@@ -1,12 +1,12 @@
 """Pruebas básicas de la API AYNI (no requieren base de datos).
 
 Cubren tres cosas: la documentación sigue sirviéndose, todos los routers
-registran sus rutas tras la reorganización en `app/apis/`, y se validan los
+registran sus rutas tras la reorganización en `app/modules/`, y se validan los
 datos de entrada (422) y el bloqueo de autenticación (401 / 403) con los
 mensajes en español que define `app/main.py`.
 """
 
-from app.core.security import crear_token
+from app.shared.security import crear_token
 
 RUTAS_ESPERADAS = {
     # Portal público
@@ -66,7 +66,7 @@ def test_documentacion_disponible(cliente):
 
 
 def test_openapi_registra_todas_las_apis(cliente):
-    """Los ocho routers responden desde `app/apis` con sus prefijos intactos."""
+    """Los ocho routers responden desde `app/modules` con sus prefijos intactos."""
     rutas = set(cliente.get("/openapi.json").json()["paths"])
     faltantes = RUTAS_ESPERADAS - rutas
     assert not faltantes, f"Faltan rutas en el esquema: {sorted(faltantes)}"
@@ -123,7 +123,7 @@ def test_rutas_protegidas_sin_token_son_401(cliente):
 
 
 def test_rutas_de_admin_son_403_para_dirigenta(cliente, monkeypatch):
-    monkeypatch.setattr("app.core.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
+    monkeypatch.setattr("app.shared.security.consultar_uno", lambda *args, **kwargs: USUARIO_DIRIGENTA)
     token = crear_token({"id_usuario": 1, "rol": "DIRIGENTA", "id_olla": 1})
 
     for ruta in ("/api/admin/ollas", "/api/admin/usuarios"):

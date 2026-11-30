@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { parametros } from '../params';
-import type { DescargaCsv, Movimiento, ResumenReporte, TipoMovimiento } from '../models';
+import { parametros } from '../http/params';
+import type { DescargaCsv, Movimiento, ResumenReporte, TipoMovimiento } from '../../shared/models/models';
 
 export interface FiltroMovimientos {
   tipo?: TipoMovimiento;
