@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -72,18 +73,19 @@ async def run_test():
         elem = page.get_by_role("button", name="+ Registrar entrada")
         await elem.click(timeout=10000)
         
-        # -> Revisar las opciones del campo «Insumo» para seleccionar Arroz Superior.
-        # [internal] get_dropdown_options: index=
-        
-        # -> Select “Arroz Superior (Granos y Cereales)” in the Insumo field and then inspect the updated form.
-        # Seleccione… Aceite Vegetal (Aceites y... dropdown
-        elem = page.locator("xpath=/html/body/app-root/app-panel-layout/div/div/main/app-inventario/div[2]/form/div/div/select").nth(0)
+        # -> Select “Arroz Superior (kg)” in the Insumo field and then inspect the updated form.
+        # Corrección QA (29/11/2026): el export usaba `select_option("")` (no existe
+        # opción con valor vacío: el marcador es «Seleccione…» con value=0) y un
+        # xpath absoluto. Se selecciona por etiqueta en el campo real #e-insumo.
+        elem = page.locator("#e-insumo")
         await elem.wait_for(state="visible", timeout=10000)
-        await elem.select_option("")
+        await elem.select_option(label="Arroz Superior (kg)")
         
         # -> Completar la cantidad, fecha de vencimiento y motivo de la entrada de Arroz Superior.
+        # Corrección QA (29/11/2026): el nombre accesible ahora es «Cantidad en kg *»
+        # (función de unidades posterior a la corrida del 23/11); se usa el id real.
         # entrada_cantidad number field
-        elem = page.get_by_role("spinbutton", name="Cantidad *")
+        elem = page.locator("#e-cantidad")
         await elem.wait_for(state="visible", timeout=10000)
         await elem.fill("5")
         
@@ -107,9 +109,11 @@ async def run_test():
         # --> Assertions to verify final state
         
         # --> Arroz Superior aparece en el inventario tras registrar la entrada.
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # Corrección QA (29/11/2026): el xpath absoluto tr[2]/td[1] dependía del
+        # orden de filas al momento de exportar; se busca la tabla que contiene
+        # el insumo, sin posiciones fijas.
         # Assert: Verifica que Arroz Superior aparece en el inventario.
-        await expect(page.locator("xpath=/html/body/app-root/app-panel-layout/div/div/main/app-inventario/div[4]/table/tbody/tr[2]/td[1]").nth(0)).to_have_text("Arroz Superior", timeout=15000), "Verifica que Arroz Superior aparece en el inventario."
+        await expect(page.locator("table").filter(has_text="Arroz Superior").first).to_be_visible(timeout=15000), "Verifica que Arroz Superior aparece en el inventario."
         await asyncio.sleep(5)
 
     finally:

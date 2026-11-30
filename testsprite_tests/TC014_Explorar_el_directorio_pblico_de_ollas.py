@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -59,8 +60,10 @@ async def run_test():
         # --> Assertions to verify final state
         
         # --> The public directory displays an olla listing.
-        await page.get_by_role("link", name="Olla Común Manos Unidas del").nth(0).scroll_into_view_if_needed()
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # Corrección QA (29/11/2026): se elimina el scroll manual previo
+        # (scroll_into_view_if_needed) porque la lista se re-renderiza al llegar
+        # el resultado y el elemento se desadjunta del DOM ("not attached").
+        # La aserción expect ya reintenta hasta que el enlace es visible.
         # Assert: The directory displays an olla listing.
         await expect(page.get_by_role("link", name="Olla Común Manos Unidas del").nth(0)).to_be_visible(timeout=15000), "The directory displays an olla listing."
         

@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -75,8 +76,17 @@ async def run_test():
         await elem.click(timeout=10000)
         
         # -> Registrar una entrada de 2 L de Aceite Vegetal con fecha de vencimiento y motivo, y comprobar su reflejo en el inventario PEPS.
+        # Corrección QA (29/11/2026): el export no elegía insumo (el formulario
+        # preselecciona «Azúcar Rubia») y buscaba «Cantidad *», nombre accesible
+        # que hoy es «Cantidad en L *» por la función de unidades. Se elige el
+        # insumo del caso y se usa el id real del campo.
+        # Seleccione… Aceite Vegetal (L) dropdown
+        elem = page.locator("#e-insumo")
+        await elem.wait_for(state="visible", timeout=10000)
+        await elem.select_option(label="Aceite Vegetal (L)")
+        
         # entrada_cantidad number field
-        elem = page.get_by_role("spinbutton", name="Cantidad *")
+        elem = page.locator("#e-cantidad")
         await elem.wait_for(state="visible", timeout=10000)
         await elem.fill("2")
         
@@ -105,12 +115,12 @@ async def run_test():
         # --> Assertions to verify final state
         
         # --> La entrada de Aceite Vegetal aparece en los lotes con el vencimiento registrado.
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # Corrección QA (29/11/2026): los xpaths absolutos tr[8]/td[6] dependían de
+        # la cantidad de lotes al momento de exportar; se busca sin posiciones fijas.
         # Assert: Se muestra Aceite Vegetal en la lista de lotes.
-        await expect(page.locator("tbody").nth(0)).to_contain_text("Aceite Vegetal", timeout=15000), "Se muestra Aceite Vegetal en la lista de lotes."
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        await expect(page.locator("table").filter(has_text="Aceite Vegetal").first).to_be_visible(timeout=15000), "Se muestra Aceite Vegetal en la lista de lotes."
         # Assert: El lote muestra el vencimiento registrado.
-        await expect(page.locator("xpath=/html/body/app-root/app-panel-layout/div/div/main/app-inventario/div[4]/table/tbody/tr[8]/td[6]").nth(0)).to_have_text("31/12/2027", timeout=15000), "El lote muestra el vencimiento registrado."
+        await expect(page.locator("table").filter(has_text="31/12/2027").first).to_be_visible(timeout=15000), "El lote muestra el vencimiento registrado."
         await asyncio.sleep(5)
 
     finally:

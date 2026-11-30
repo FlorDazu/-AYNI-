@@ -31,10 +31,10 @@ export class Landing implements OnInit {
   vitrina = signal<OllaPublica[]>([]);
   cargandoVitrina = signal(true);
 
-  private ubigeos: Ubigeo[] = [];
-  departamentos: string[] = [];
-  provincias: string[] = [];
-  distritos: string[] = [];
+  private ubigeos = signal<Ubigeo[]>([]);
+  departamentos = signal<string[]>([]);
+  provincias = signal<string[]>([]);
+  distritos = signal<string[]>([]);
 
   departamentoSel = '';
   provinciaSel = '';
@@ -54,8 +54,8 @@ export class Landing implements OnInit {
 
     this.publico.ubigeos().subscribe({
       next: (ubigeos) => {
-        this.ubigeos = ubigeos;
-        this.departamentos = this.unicos(ubigeos.map((u) => u.departamento));
+        this.ubigeos.set(ubigeos);
+        this.departamentos.set(this.unicos(ubigeos.map((u) => u.departamento)));
       },
       error: () => {
         /* el buscador sigue funcionando sin catálogo */
@@ -112,13 +112,13 @@ export class Landing implements OnInit {
 
   private refrescarListas(): void {
     const porDepartamento = this.departamentoSel
-      ? this.ubigeos.filter((u) => u.departamento === this.departamentoSel)
-      : this.ubigeos;
-    this.provincias = this.unicos(porDepartamento.map((u) => u.provincia));
+      ? this.ubigeos().filter((u) => u.departamento === this.departamentoSel)
+      : this.ubigeos();
+    this.provincias.set(this.unicos(porDepartamento.map((u) => u.provincia)));
     const porProvincia = this.provinciaSel
       ? porDepartamento.filter((u) => u.provincia === this.provinciaSel)
       : porDepartamento;
-    this.distritos = this.unicos(porProvincia.map((u) => u.distrito));
+    this.distritos.set(this.unicos(porProvincia.map((u) => u.distrito)));
   }
 
   private unicos(valores: string[]): string[] {
