@@ -59,7 +59,7 @@
         <label class="etiqueta" for="dep">Departamento</label>
         <select id="dep" class="selector" [(ngModel)]="departamentoSel" (ngModelChange)="alCambiarDepartamento()">
           <option value="">Todos</option>
-          @for (dep of departamentos; track dep) {
+          @for (dep of departamentos(); track dep) {
             <option [value]="dep">{{ dep }}</option>
           }
         </select>
@@ -68,7 +68,7 @@
         <label class="etiqueta" for="prov">Provincia</label>
         <select id="prov" class="selector" [(ngModel)]="provinciaSel" (ngModelChange)="alCambiarProvincia()">
           <option value="">Todas</option>
-          @for (prov of provincias; track prov) {
+          @for (prov of provincias(); track prov) {
             <option [value]="prov">{{ prov }}</option>
           }
         </select>
@@ -77,7 +77,7 @@
         <label class="etiqueta" for="dist">Distrito</label>
         <select id="dist" class="selector" [(ngModel)]="distritoSel">
           <option value="">Todos</option>
-          @for (dist of distritos; track dist) {
+          @for (dist of distritos(); track dist) {
             <option [value]="dist">{{ dist }}</option>
           }
         </select>

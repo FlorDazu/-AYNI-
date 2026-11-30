@@ -22,10 +22,10 @@ export class Registro implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
-  private ubigeos: Ubigeo[] = [];
-  departamentos: string[] = [];
-  provincias: string[] = [];
-  distritos: Ubigeo[] = [];
+  private ubigeos = signal<Ubigeo[]>([]);
+  departamentos = signal<string[]>([]);
+  provincias = signal<string[]>([]);
+  distritos = signal<Ubigeo[]>([]);
 
   departamentoSel = '';
   provinciaSel = '';
@@ -50,9 +50,9 @@ export class Registro implements OnInit {
     }
     this.publico.ubigeos().subscribe({
       next: (ubigeos) => {
-        this.ubigeos = ubigeos;
-        this.departamentos = [...new Set(ubigeos.map((u) => u.departamento))].sort((a, b) =>
-          a.localeCompare(b, 'es'),
+        this.ubigeos.set(ubigeos);
+        this.departamentos.set(
+          [...new Set(ubigeos.map((u) => u.departamento))].sort((a, b) => a.localeCompare(b, 'es')),
         );
       },
       error: (err) => this.error.set(mensajeDeError(err)),
@@ -62,16 +62,22 @@ export class Registro implements OnInit {
   alCambiarDepartamento(): void {
     this.provinciaSel = '';
     this.distritoSel = '';
-    this.provincias = [...new Set(
-      this.ubigeos.filter((u) => u.departamento === this.departamentoSel).map((u) => u.provincia),
-    )].sort((a, b) => a.localeCompare(b, 'es'));
-    this.distritos = [];
+    this.provincias.set(
+      [...new Set(
+        this.ubigeos()
+          .filter((u) => u.departamento === this.departamentoSel)
+          .map((u) => u.provincia),
+      )].sort((a, b) => a.localeCompare(b, 'es')),
+    );
+    this.distritos.set([]);
   }
 
   alCambiarProvincia(): void {
     this.distritoSel = '';
-    this.distritos = this.ubigeos.filter(
-      (u) => u.departamento === this.departamentoSel && u.provincia === this.provinciaSel,
+    this.distritos.set(
+      this.ubigeos().filter(
+        (u) => u.departamento === this.departamentoSel && u.provincia === this.provinciaSel,
+      ),
     );
   }
 

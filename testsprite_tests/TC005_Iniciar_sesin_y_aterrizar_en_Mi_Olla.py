@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 

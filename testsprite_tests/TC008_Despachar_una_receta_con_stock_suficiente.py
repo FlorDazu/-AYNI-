@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -31,6 +32,12 @@ async def run_test():
 
         # Open a new page in the browser context
         page = await context.new_page()
+
+        # Corrección QA (29/11/2026): el botón «Despachar» de recetas abre un
+        # window.confirm. Sin este handler Playwright cancela el diálogo y el
+        # despacho nunca se ejecuta (causa real del fallo original). Se acepta
+        # siempre la confirmación.
+        page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
 
         # Interact with the page elements to simulate user flow
         # -> navigate
@@ -78,17 +85,21 @@ async def run_test():
         elem = page.get_by_role("button", name="Recalcular")
         await elem.click(timeout=10000)
         
-        # -> Despachar 40 raciones de “Saltado de Atún con Papa y Arroz” y verificar la confirmación en pantalla.
-        # Despachar 40 raciones button
-        elem = page.get_by_role("article").filter(has_text="Saltado de Atún con Papa y").get_by_role("button")
+        # -> Despachar 40 raciones de la receta visible y verificar la confirmación en pantalla.
+        # Corrección QA (29/11/2026): la app muestra UNA receta por día («receta
+        # del día», HU-12); el selector por nombre fijo del export no existe en
+        # pantalla. Se despacha la tarjeta visible (40 raciones ya calculadas).
+        # Despachar 40 raciones button (tarjeta de la receta del día)
+        elem = page.get_by_role("article").get_by_role("button", name=re.compile(r"Despachar \d+ raciones"))
         await elem.click(timeout=10000)
         
         # --> Assertions to verify final state
         
         # --> Debe mostrarse una confirmación de éxito después del despacho.
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # Corrección QA (29/11/2026): la confirmación NO vive dentro de <app-recetas>;
+        # el componente `app-toasts` (raíz) emite «Se sirvieron N raciones…».
         # Assert: Expected a success confirmation for the dispatch to be visible.
-        await expect(page.locator("app-recetas").nth(0)).to_contain_text("Despacho exitoso", timeout=15000), "Expected a success confirmation for the dispatch to be visible."
+        await expect(page.locator("app-toasts")).to_contain_text("Se sirvieron", timeout=15000), "Expected a success confirmation for the dispatch to be visible."
         await asyncio.sleep(5)
 
     finally:

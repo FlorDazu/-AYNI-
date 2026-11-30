@@ -70,7 +70,7 @@
         <select id="dep" name="departamento" class="selector" [(ngModel)]="departamentoSel"
                 (ngModelChange)="alCambiarDepartamento()" required>
           <option value="">Seleccione…</option>
-          @for (dep of departamentos; track dep) {
+          @for (dep of departamentos(); track dep) {
             <option [value]="dep">{{ dep }}</option>
           }
         </select>
@@ -80,7 +80,7 @@
         <select id="prov" name="provincia" class="selector" [(ngModel)]="provinciaSel"
                 (ngModelChange)="alCambiarProvincia()" [disabled]="!departamentoSel" required>
           <option value="">Seleccione…</option>
-          @for (prov of provincias; track prov) {
+          @for (prov of provincias(); track prov) {
             <option [value]="prov">{{ prov }}</option>
           }
         </select>
@@ -90,7 +90,7 @@
         <select id="dist" name="distrito" class="selector" [(ngModel)]="distritoSel"
                 [disabled]="!provinciaSel" required>
           <option value="">Seleccione…</option>
-          @for (dist of distritos; track dist.id_ubigeo) {
+          @for (dist of distritos(); track dist.id_ubigeo) {
             <option [value]="dist.id_ubigeo">{{ dist.distrito }}</option>
           }
         </select>

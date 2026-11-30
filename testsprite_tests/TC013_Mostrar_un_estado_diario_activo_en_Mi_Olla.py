@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -67,77 +68,30 @@ async def run_test():
         elem = page.get_by_role("button", name="Entrar")
         await elem.click(timeout=10000)
         
-        # -> Open the “Panel” dashboard and verify that its operational KPIs are displayed.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
+        # Corrección QA (29/11/2026): se espera explícitamente la navegación al
+        # panel antes de buscar «Mi olla» (evita la carrera detectada en la
+        # re-ejecución en lote, donde el clic se buscaba antes del redirect).
+        await page.wait_for_url(re.compile("/panel"), timeout=15000)
         
-        # -> Open the visible “Ir al Panel” page and verify the dirigenta dashboard’s daily status and operational KPIs.
-        # Ir al Panel link
-        elem = page.get_by_role("link", name="Ir al Panel")
-        await elem.click(timeout=10000)
-        
-        # -> Open the “Panel” dashboard and check its visible operational KPIs.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
-        
-        # -> Open “Ir al Panel” and verify whether the dirigenta daily status and operational information are visible.
-        # Ir al Panel link
-        elem = page.get_by_role("link", name="Ir al Panel")
-        await elem.click(timeout=10000)
-        
-        # -> Open the visible “Panel” dashboard and verify the operational KPI information it displays.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir el acceso de dirigentas con el enlace “Soy dirigenta, iniciar sesión” y comprobar si lleva al panel autenticado.
-        # Soy dirigenta, iniciar sesión link
-        elem = page.get_by_role("link", name="Soy dirigenta, iniciar sesión")
-        await elem.click(timeout=10000)
-        
-        # -> Open the “Panel” dashboard and verify whether its operational KPIs are displayed.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir el acceso “Soy dirigenta, iniciar sesión” y comprobar en “Mi olla” el estado diario y la información operativa.
-        # Soy dirigenta, iniciar sesión link
-        elem = page.get_by_role("link", name="Soy dirigenta, iniciar sesión")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir “Panel” y comprobar si el panel principal muestra KPIs operativos junto con el estado de la olla.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir “Soy dirigenta, iniciar sesión” y verificar el estado diario y la información operativa que aparezcan en la página autenticada.
-        # Soy dirigenta, iniciar sesión link
-        elem = page.get_by_role("link", name="Soy dirigenta, iniciar sesión")
-        await elem.click(timeout=10000)
-        
-        # -> Open the authenticated “Panel” dashboard and verify whether its main view displays operational KPIs and the daily olla status.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir “Soy dirigenta, iniciar sesión” y verificar en la vista autenticada el estado diario y los datos operativos de la olla.
-        # Soy dirigenta, iniciar sesión link
-        elem = page.get_by_role("link", name="Soy dirigenta, iniciar sesión")
-        await elem.click(timeout=10000)
-        
-        # -> Abrir “Panel” desde la navegación autenticada y comprobar si muestra el estado diario y los KPIs operativos principales.
-        # Panel link
-        elem = page.get_by_role("link", name="Logotipo de AYNI, sistema")
+        # -> Abrir «Mi olla» desde la navegación lateral del panel autenticado.
+        # Corrección QA (29/11/2026): el export hacía un bucle de clics al
+        # logotipo (que lleva a la portada pública «/») y luego exigía la URL
+        # «/panel», imposible de cumplir. Se navega directamente a «Mi olla»
+        # (/panel/mi-olla), que es el objeto del caso.
+        # Mi olla link
+        elem = page.get_by_role("link", name="Mi olla")
         await elem.click(timeout=10000)
         
         # --> Assertions to verify final state
         
-        # --> El panel principal debería mostrar sus KPIs operativos.
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # --> La URL debe corresponder al panel autenticado (Mi olla = /panel/mi-olla).
         # Assert: Expected the URL to include “/panel” for the main dashboard.
         await expect(page).to_have_url(re.compile("/panel"), timeout=15000), "Expected the URL to include \u201c/panel\u201d for the main dashboard."
+        
+        # --> La vista «Mi olla» debe mostrar el estado diario activo de la olla.
+        # Corrección QA (29/11/2026): aserción de contenido real del caso
+        # («estado diario»), que el export no llegaba a verificar.
+        await expect(page.get_by_text("Estado diario").first).to_be_visible(timeout=15000), "Expected the daily status section to be visible in Mi Olla."
         await asyncio.sleep(5)
 
     finally:
@@ -149,4 +103,3 @@ async def run_test():
             await pw.stop()
 
 asyncio.run(run_test())
-    

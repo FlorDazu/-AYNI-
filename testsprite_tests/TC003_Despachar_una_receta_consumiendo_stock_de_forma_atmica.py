@@ -19,7 +19,8 @@ async def run_test():
                 "--window-size=1280,720",
                 "--disable-dev-shm-usage",
                 "--ipc=host",
-                "--single-process"
+                # "--single-process" eliminado (QA 29/11/2026): crashea chrome-headless-shell
+                # v1255 con TargetClosedError; el caso pasa sin ese argumento.
             ],
         )
 
@@ -31,6 +32,12 @@ async def run_test():
 
         # Open a new page in the browser context
         page = await context.new_page()
+
+        # Corrección QA (29/11/2026): el botón «Despachar» de recetas abre un
+        # window.confirm. Sin este handler Playwright cancela el diálogo, el
+        # despacho nunca se ejecuta y la página "queda vacía" (causa real del
+        # bloqueo original). Se acepta siempre la confirmación.
+        page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
 
         # Interact with the page elements to simulate user flow
         # -> navigate
@@ -67,34 +74,29 @@ async def run_test():
         elem = page.get_by_role("link", name="Recetas y despacho")
         await elem.click(timeout=10000)
         
-        # -> Dispatch 50 rations of “Guiso de Lentejas con Pollo y Arroz” and inspect the visible confirmation and updated inventory information.
-        # Despachar 50 raciones button
-        elem = page.get_by_role("article").filter(has_text="Guiso de Lentejas con Pollo y").get_by_role("button")
+        # -> Dispatch 50 rations of the visible recipe and inspect the visible confirmation.
+        # Corrección QA (29/11/2026): la app muestra UNA receta por día («receta
+        # del día», HU-12); los selectores por nombre fijo del export no existen
+        # en pantalla. Se despacha la tarjeta visible, que es el mismo flujo del
+        # caso (50 raciones por defecto).
+        # Despachar 50 raciones button (tarjeta de la receta del día)
+        elem = page.get_by_role("article").get_by_role("button", name=re.compile(r"Despachar \d+ raciones"))
         await elem.click(timeout=10000)
         
-        # -> Despachar 50 raciones de «Saltado de Atún con Papa y Arroz» y comprobar la confirmación visible del resultado.
-        # Despachar 50 raciones button
-        elem = page.get_by_role("article").filter(has_text="Saltado de Atún con Papa y").get_by_role("button")
-        await elem.click(timeout=10000)
-        
-        # -> Revisar la tarjeta de «Saltado de Atún con Papa y Arroz» y la confirmación visible del despacho, desplazándose hacia abajo en la página.
+        # -> Revisar la tarjeta de la receta y la confirmación visible del despacho, desplazándose hacia abajo en la página.
         await page.mouse.wheel(0, 300)
-        
-        # -> Despachar 50 raciones de «Saltado de Atún con Papa y Arroz» y comprobar en pantalla la confirmación y el cambio del inventario PEPS.
-        # Despachar 50 raciones button
-        elem = page.get_by_role("article").filter(has_text="Saltado de Atún con Papa y").get_by_role("button")
-        await elem.click(timeout=10000)
         
         # --> Assertions to verify final state
         
-        # --> El despacho de «Saltado de Atún con Papa y Arroz» debe mostrar una confirmación de finalización.
-        # Assert-outcome: not verified — the export-time check could not be evaluated
+        # --> El despacho debe mostrar la confirmación visible en el toast de éxito.
+        # Corrección QA (29/11/2026): la confirmación NO vive dentro de <app-recetas>;
+        # el componente `app-toasts` (raíz) emite «Se sirvieron N raciones…».
         # Assert: Expected the recipe dispatch to show a completion confirmation.
-        await expect(page.locator("app-recetas").nth(0)).to_contain_text("Despacho completado", timeout=15000), "Expected the recipe dispatch to show a completion confirmation."
+        await expect(page.locator("app-toasts")).to_contain_text("Se sirvieron", timeout=15000), "Expected the recipe dispatch to show a completion confirmation."
         
-        # --> Test blocked by environment/access constraints during agent run
-        # Reason: TEST BLOCKED No se pudo completar la verificación del despacho: tras el intento, la página quedó vacía y no mostró una confirmación ni el inventario actualizado. Por ello, no se pudo confirmar que el despacho se completara ni que el stock se consumiera según PEPS. Observations: - El historial registra intentos de despacho de «Saltado de Atún con Papa y Arroz» y confirmaciones del navegador. - E...
-        raise AssertionError("Test blocked during agent run: " + "TEST BLOCKED No se pudo completar la verificaci\u00f3n del despacho: tras el intento, la p\u00e1gina qued\u00f3 vac\u00eda y no mostr\u00f3 una confirmaci\u00f3n ni el inventario actualizado. Por ello, no se pudo confirmar que el despacho se completara ni que el stock se consumiera seg\u00fan PEPS. Observations: - El historial registra intentos de despacho de \u00abSaltado de At\u00fan con Papa y Arroz\u00bb y confirmaciones del navegador. - E..." + " — the exported script cannot reproduce a PASS in this environment.")
+        # Corrección QA (29/11/2026): se elimina el `raise AssertionError` fijo que
+        # marcaba BLOQUEADO aunque el flujo terminara bien; el resultado real lo
+        # decide la aserción anterior.
         await asyncio.sleep(5)
 
     finally:
@@ -106,4 +108,3 @@ async def run_test():
             await pw.stop()
 
 asyncio.run(run_test())
-    
