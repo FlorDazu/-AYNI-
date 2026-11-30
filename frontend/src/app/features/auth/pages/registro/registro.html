@@ -7,10 +7,6 @@
     <span class="chip chip-verde">Registro en 1 paso</span>
   </div>
 
-  @if (error()) {
-    <div class="error-form">{{ error() }}</div>
-  }
-
   <form class="tarjeta" (ngSubmit)="enviar()" #registroForm="ngForm" novalidate>
     <div class="tarjeta-titulo">1 · Tus datos</div>
     <div class="grupo-form mb-3">
@@ -101,6 +97,12 @@
       Al finalizar entrarás directo a tu panel de dirigenta: tu olla quedará activa con un código
       único y podrás registrar inventario, donaciones y recetas.
     </div>
+
+    @if (error()) {
+
+      <div class="error-form" role="alert">{{ error() }}</div>
+
+    }
 
     <div class="fila envolver">
       <button type="submit" class="btn" [disabled]="cargando()">

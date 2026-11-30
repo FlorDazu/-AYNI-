@@ -1811,3 +1811,10 @@ textarea:focus-visible,
   .huella { padding: 22px 16px; }
   .tarjeta-flotante { min-width: 0; }
 }
+
+/* Campo con error de validación (ver shared/utils/formularios.ts) */
+.entrada.invalida,
+.selector.invalida {
+  border-color: var(--rojo);
+  box-shadow: 0 0 0 3px var(--rojo-suave);
+}

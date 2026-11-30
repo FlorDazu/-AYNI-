@@ -28,9 +28,6 @@
       </div>
     </div>
   } @else {
-    @if (error()) {
-      <div class="error-form">{{ error() }}</div>
-    }
 
     <form class="tarjeta" (ngSubmit)="enviar()" #registro="ngForm">
       <div class="tarjeta-titulo">Datos de la olla común</div>
@@ -162,6 +159,12 @@
         estado «atiende hoy» por defecto. La dirigenta podrá crear su cuenta desde
         <a routerLink="/registro">el registro de dirigenta</a>.
       </div>
+
+      @if (error()) {
+
+        <div class="error-form" role="alert">{{ error() }}</div>
+
+      }
 
       <div class="fila envolver">
         <button type="submit" class="btn" [disabled]="cargando()">
