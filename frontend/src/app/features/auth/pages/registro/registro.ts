@@ -5,6 +5,7 @@ import { mensajeDeError } from '../../../../core/http/error-api';
 import type { Ubigeo } from '../../../../shared/models/models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PublicService } from '../../../../core/services/public.service';
+import { marcarCampoInvalido } from '../../../../shared/utils/formularios';
 import { ToastService } from '../../../../core/services/toast.service';
 
 /**
@@ -86,42 +87,33 @@ export class Registro implements OnInit {
 
     // Validaciones espejo de backend/app/schemas.py (mensajes en español).
     if (this.nombreCompleto.trim().length < 3) {
-      this.error.set('El nombre completo debe tener al menos 3 caracteres.');
-      return;
+      return this.invalido('El nombre completo debe tener al menos 3 caracteres.', 'nombre');
     }
     const usuario = this.username.trim().toLowerCase();
     if (usuario.length < 3 || usuario.includes(' ')) {
-      this.error.set('El usuario o correo no debe contener espacios y debe tener al menos 3 caracteres.');
-      return;
+      return this.invalido('El usuario o correo no debe contener espacios y debe tener al menos 3 caracteres.', 'username');
     }
     if (usuario.includes('@') && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(usuario)) {
-      this.error.set('El correo electrónico no tiene un formato válido (ejemplo: nombre@correo.com).');
-      return;
+      return this.invalido('El correo electrónico no tiene un formato válido (ejemplo: nombre@correo.com).', 'username');
     }
     const telefono = this.telefono.replace(/[\s\-()]/g, '');
     if (!/^\+?\d{6,15}$/.test(telefono)) {
-      this.error.set('El teléfono debe contener solo números (entre 6 y 15 dígitos), por ejemplo 987654321.');
-      return;
+      return this.invalido('El teléfono debe contener solo números (entre 6 y 15 dígitos), por ejemplo 987654321.', 'telefono');
     }
     if (this.password.length < 8 || !/[A-Za-z]/.test(this.password) || !/\d/.test(this.password)) {
-      this.error.set('La contraseña debe tener al menos 8 caracteres e incluir letras y números.');
-      return;
+      return this.invalido('La contraseña debe tener al menos 8 caracteres e incluir letras y números.', 'password');
     }
     if (this.password !== this.password2) {
-      this.error.set('Las contraseñas no coinciden.');
-      return;
+      return this.invalido('Las contraseñas no coinciden.', 'password2');
     }
     if (this.nombreOlla.trim().length < 3) {
-      this.error.set('El nombre de la olla debe tener al menos 3 caracteres.');
-      return;
+      return this.invalido('El nombre de la olla debe tener al menos 3 caracteres.', 'nombreOlla');
     }
     if (!this.distritoSel) {
-      this.error.set('Seleccione departamento, provincia y distrito de la olla.');
-      return;
+      return this.invalido('Seleccione departamento, provincia y distrito de la olla.', !this.departamentoSel ? 'dep' : !this.provinciaSel ? 'prov' : 'dist');
     }
     if (this.direccion.trim().length < 5) {
-      this.error.set('La dirección de la olla debe tener al menos 5 caracteres.');
-      return;
+      return this.invalido('La dirección de la olla debe tener al menos 5 caracteres.', 'direccion');
     }
 
     this.cargando.set(true);
@@ -144,8 +136,15 @@ export class Registro implements OnInit {
         },
         error: (err) => {
           this.cargando.set(false);
-          this.error.set(mensajeDeError(err));
+          this.invalido(mensajeDeError(err), null);
         },
       });
+  }
+
+  /** Muestra el error junto al botón, en un aviso flotante y resalta el campo con problema. */
+  private invalido(mensaje: string, campo: string | null): void {
+    this.error.set(mensaje);
+    this.toast.error(mensaje);
+    marcarCampoInvalido(campo);
   }
 }

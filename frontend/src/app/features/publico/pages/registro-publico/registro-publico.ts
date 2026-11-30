@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../../../core/http/error-api';
 import type { OllaPublica, RespuestaOllaNueva, Ubigeo } from '../../../../shared/models/models';
 import { PublicService } from '../../../../core/services/public.service';
+import { marcarCampoInvalido } from '../../../../shared/utils/formularios';
 import { ToastService } from '../../../../core/services/toast.service';
 
 /** HU-04 · Registro directo de una nueva olla común, sin cuenta (201). */
@@ -74,25 +75,20 @@ export class RegistroPublico implements OnInit {
     this.error.set('');
 
     if (this.nombre.trim().length < 3) {
-      this.error.set('El nombre de la olla debe tener al menos 3 caracteres.');
-      return;
+      return this.invalido('El nombre de la olla debe tener al menos 3 caracteres.', 'nombre');
     }
     if (!this.distritoSel) {
-      this.error.set('Seleccione departamento, provincia y distrito de la olla.');
-      return;
+      return this.invalido('Seleccione departamento, provincia y distrito de la olla.', !this.departamentoSel ? 'dep' : !this.provinciaSel ? 'prov' : 'dist');
     }
     if (this.direccion.trim().length < 5) {
-      this.error.set('La dirección debe tener al menos 5 caracteres.');
-      return;
+      return this.invalido('La dirección debe tener al menos 5 caracteres.', 'direccion');
     }
     const telefono = this.telefono.replace(/[\s\-()]/g, '');
     if (!/^\+?\d{6,15}$/.test(telefono)) {
-      this.error.set('El teléfono debe contener solo números (entre 6 y 15 dígitos), por ejemplo 987654321.');
-      return;
+      return this.invalido('El teléfono debe contener solo números (entre 6 y 15 dígitos), por ejemplo 987654321.', 'telefono');
     }
     if (this.beneficiarios < 0) {
-      this.error.set('La cantidad de beneficiarias(os) no puede ser negativa.');
-      return;
+      return this.invalido('La cantidad de beneficiarias(os) no puede ser negativa.', 'beneficiarios');
     }
 
     this.cargando.set(true);
@@ -113,7 +109,7 @@ export class RegistroPublico implements OnInit {
         },
         error: (err) => {
           this.cargando.set(false);
-          this.error.set(mensajeDeError(err));
+          this.invalido(mensajeDeError(err), null);
         },
       });
   }
@@ -138,5 +134,12 @@ export class RegistroPublico implements OnInit {
 
   private unicos(valores: string[]): string[] {
     return [...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  /** Muestra el error junto al botón, en un aviso flotante y resalta el campo con problema. */
+  private invalido(mensaje: string, campo: string | null): void {
+    this.error.set(mensaje);
+    this.toast.error(mensaje);
+    marcarCampoInvalido(campo);
   }
 }
