@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { parametros } from '../params';
-import type { Kpis, OllaPublica, OllaRegistro, RespuestaOllaNueva, Ubigeo } from '../models';
+import { parametros } from '../http/params';
+import type { Kpis, OllaPublica, OllaRegistro, RespuestaOllaNueva, Ubigeo } from '../../shared/models/models';
 
 export interface FiltroOllas {
   departamento?: string;
